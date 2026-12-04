@@ -42,9 +42,9 @@ BibleManager::~BibleManager()
 int BibleManager::getMyBibleBookNumber(const QString &bookId)
 {
     static const QMap<QString, int> osisToMyBible = {
-        {"Gen", 10}, {"Exo", 20}, {"Lev", 30}, {"Num", 40}, {"Deu", 50},
+        {"Gen", 10}, {"Exod", 20}, {"Exo", 20}, {"Lev", 30}, {"Num", 40}, {"Deut", 50}, {"Deu", 50},
         {"Josh", 60}, {"Judg", 70}, {"Ruth", 80}, {"1Sam", 90}, {"2Sam", 100},
-        {"1Kings", 110}, {"1Kin", 110}, {"2Kings", 120}, {"2Kin", 120},
+        {"1Kgs", 110}, {"1Kings", 110}, {"1Kin", 110}, {"2Kgs", 120}, {"2Kings", 120}, {"2Kin", 120},
         {"1Chr", 130}, {"2Chr", 140}, {"Ezra", 150}, {"Ezr", 150}, {"Neh", 160},
         {"Esth", 190}, {"Job", 220}, {"Ps", 230}, {"Prov", 240}, {"Eccl", 250},
         {"Song", 260}, {"Isa", 290}, {"Jer", 300}, {"Lam", 310}, {"Ezek", 330},
@@ -881,80 +881,7 @@ QVariantMap BibleManager::getVerseByOffset(const QString &moduleName, int offset
     int chapter = entry["chapter"].toInt();
     int verse = entry["verse"].toInt();
 
-    // Exakt kartläggning från förkortningar (svenska/engelska/OSIS) till MyBible book_number
-    static const QMap<QString, int> bookNumberMap = {
-        // Gamla Testamentet
-        {"1Mos", 10}, {"1 Mos", 10}, {"Gen", 10},
-        {"2Mos", 20}, {"2 Mos", 20}, {"Exo", 20},
-        {"3Mos", 30}, {"3 Mos", 30}, {"Lev", 30},
-        {"4Mos", 40}, {"4 Mos", 40}, {"Num", 40},
-        {"5Mos", 50}, {"5 Mos", 50}, {"Deu", 50},
-        {"Jos", 60},  {"Josh", 60},
-        {"Dom", 70},  {"Jdg", 70},  {"Judg", 70},
-        {"Rut", 80},  {"Ruth", 80},
-        {"1Sam", 90}, {"1 Sam", 90}, {"1Sa", 90},
-        {"2Sam", 100}, {"2 Sam", 100}, {"2Sa", 100},
-        {"1Kung", 110}, {"1 Kung", 110}, {"1Kin", 110}, {"1Ki", 110},
-        {"2Kung", 120}, {"2 Kung", 120}, {"2Kin", 120}, {"2Ki", 120},
-        {"1Krön", 130}, {"1 Krön", 130}, {"1Chr", 130}, {"1Ch", 130},
-        {"2Krön", 140}, {"2 Krön", 140}, {"2Chr", 140}, {"2Ch", 140},
-        {"Esr", 150}, {"Ezr", 150},
-        {"Neh", 160},
-        {"Est", 170}, {"Esth", 170},
-        {"Job", 220},
-        {"Ps", 230},  {"Psl", 230},  {"Psa", 230},
-        {"Ords", 240}, {"Prov", 240}, {"Pro", 240},
-        {"Pred", 250}, {"Eccl", 250}, {"Ecc", 250},
-        {"Högs", 260}, {"Song", 260}, {"Sol", 260},
-        {"Jes", 290}, {"Isa", 290},
-        {"Jer", 300},
-        {"Klag", 310}, {"Lam", 310},
-        {"Hes", 330}, {"Ezek", 330}, {"Eze", 330},
-        {"Dan", 340},
-        {"Hos", 350},
-        {"Joel", 360}, {"Joe", 360},
-        {"Am", 370},  {"Amo", 370},
-        {"Ob", 380},  {"Oba", 380},
-        {"Jona", 390}, {"Jon", 390},
-        {"Mik", 400}, {"Mic", 400},
-        {"Nah", 410},
-        {"Hab", 420},
-        {"Sef", 430}, {"Zeph", 430}, {"Zep", 430},
-        {"Hagg", 440}, {"Hag", 440},
-        {"Sak", 450}, {"Zech", 450}, {"Zec", 450},
-        {"Mal", 460},
-
-        // Nya Testamentet
-        {"Matt", 470}, {"Mat", 470},
-        {"Mark", 480}, {"Mar", 480},
-        {"Luk", 490},
-        {"Joh", 500}, {"John", 500}, {"Jhn", 500},
-        {"Apg", 510}, {"Acts", 510}, {"Act", 510}, // Apg / Acts -> 510
-        {"Rom", 520}, {"Ro", 520}, {"Room", 520}, {"Romans", 520}, {"Roms", 520},
-        {"1Kor", 530}, {"1 Kor", 530}, {"1Cor", 530}, {"1Co", 530},
-        {"2Kor", 540}, {"2 Kor", 540}, {"2Cor", 540}, {"2Co", 540},
-        {"Gal", 550},
-        {"Eph", 560}, {"Ef", 560}, {"Efes", 560}, {"Ephes", 560}, {"Ephesians", 560},
-        {"Fil", 570}, {"Phil", 570}, {"Php", 570},
-        {"Kol", 580}, {"Col", 580},
-        {"1Tess", 590}, {"1 Tess", 590}, {"1Ths", 590}, {"1Th", 590},
-        {"2Tess", 600}, {"2 Tess", 600}, {"2Ths", 600}, {"2Th", 600},
-        {"1Tim", 610}, {"1 Tim", 610}, {"1Tim", 610}, {"1Ti", 610},
-        {"2Tim", 620}, {"2 Tim", 620}, {"2Tim", 620}, {"2Ti", 620},
-        {"Tit", 630},
-        {"Filem", 640}, {"Phlm", 640},
-        {"Heb", 650},
-        {"Jak", 660}, {"Jam", 660},  {"Jas", 660},
-        {"1Pet", 670}, {"1 Pet", 670}, {"1Pet", 670}, {"1Pe", 670},
-        {"2Pet", 680}, {"2 Pet", 680}, {"2Pet", 680}, {"2Pe", 680},
-        {"1Joh", 690}, {"1 Joh", 690}, {"1Jn", 690},
-        {"2Joh", 700}, {"2 Joh", 700}, {"2Jn", 700},
-        {"3Joh", 710}, {"3 Joh", 710}, {"3Jn", 710},
-        {"Jud", 720},
-        {"Upp", 730}, {"Rev", 730}
-    };
-
-    int bookNum = bookNumberMap.value(rawBookId, -1);
+    int bookNum = getMyBibleBookNumber(rawBookId);
 
     QSqlDatabase db = getModuleDatabase(moduleName);
     if (!db.isOpen()) {
@@ -1016,8 +943,9 @@ QVariantMap BibleManager::getVerseByOffset(const QString &moduleName, int offset
 
         result["reference"] = QString("%1 %2:%3").arg(bookDisplay).arg(chapter).arg(verse);
         result["text"] = text.trimmed();
-        result["bookId"] = rawBookId;
+        result["bookId"] = getOSISBookId(bookNum);
         result["chapter"] = chapter;
+        result["verse"] = verse;
     } else {
         qWarning() << "[BibleManager] Failed VOTD for" << moduleName << "Book:" << rawBookId << "Num:" << bookNum;
         result["reference"] = QString("%1 %2:%3").arg(bookDisplay).arg(chapter).arg(verse);
