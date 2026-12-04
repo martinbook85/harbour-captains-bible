@@ -872,9 +872,20 @@ QVariantMap BibleManager::getVerseByOffset(const QString &moduleName, int offset
     QJsonArray votdArray = doc.array();
     if (votdArray.isEmpty()) return result;
 
-    int dayOfYear = QDate::currentDate().dayOfYear();
-    int targetIndex = (dayOfYear + offset - 1) % votdArray.size();
-    if (targetIndex < 0) targetIndex += votdArray.size();
+    // Calculate the actual date of the selected daily verse.
+    const QDate targetDate = QDate::currentDate().addDays(offset);
+
+    int dayOfYear = targetDate.dayOfYear();
+
+    // Keep the 365-day reading plan aligned during leap years.
+    if (QDate::isLeapYear(targetDate.year())) {
+        if (targetDate.month() > 2 ||
+            (targetDate.month() == 2 && targetDate.day() == 29)) {
+            dayOfYear--;
+        }
+    }
+
+    int targetIndex = (dayOfYear - 1) % votdArray.size();
 
     QJsonObject entry = votdArray.at(targetIndex).toObject();
     QString rawBookId = entry["bookId"].toString().trimmed();
