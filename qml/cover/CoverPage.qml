@@ -200,15 +200,6 @@ CoverBackground {
         }
         spacing: Theme.paddingExtraSmall
 
-        // App Title
-        Label {
-            width: parent.width
-            text: qsTr("Captain's Bible")
-            color: Theme.highlightColor
-            font.pixelSize: Theme.fontSizeExtraSmall
-            horizontalAlignment: Text.AlignHCenter
-        }
-
         // Subheader (Date for VOTD, Mode title for Bookmarks/Ribbons)
         Label {
             width: parent.width
@@ -219,12 +210,6 @@ CoverBackground {
             color: Theme.secondaryColor
             font.pixelSize: Theme.fontSizeExtraSmall - 2
             horizontalAlignment: Text.AlignHCenter
-        }
-
-        Separator {
-            width: parent.width
-            color: Theme.highlightColor
-            horizontalAlignment: Qt.AlignHCenter
         }
 
         // Main Content Area
@@ -248,7 +233,8 @@ CoverBackground {
             // Display Container for Active Item
             Column {
                 width: parent.width
-                spacing: Theme.paddingExtraSmall
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Theme.paddingSmall
                 visible: parent.activeItem !== null
 
                 // MODE 2 & 3 (Ribbon Layout): Ribbon Icon + Chapter Reference
@@ -276,6 +262,7 @@ CoverBackground {
 
                 // MODE 0 & 1 (VOTD & Bookmarks Header): Standard Book/Chapter:Verse Ref
                 Label {
+                    id: verseReference
                     width: parent.width
                     text: parent.parent.activeItem ? parent.parent.activeItem.ref : ""
                     color: Theme.primaryColor
@@ -293,7 +280,9 @@ CoverBackground {
                     color: Theme.primaryColor
                     font.pixelSize: Theme.fontSizeExtraSmall - 1
                     wrapMode: Text.Wrap
-                    maximumLineCount: 8
+                    height: Math.max(0, Math.min(implicitHeight,
+                        parent.parent.height - verseReference.height - parent.spacing))
+                    clip: true
                     truncationMode: TruncationMode.Fade
                     font.italic: true
                     horizontalAlignment: Text.AlignHCenter
