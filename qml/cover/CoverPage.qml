@@ -196,9 +196,9 @@ CoverBackground {
         anchors {
             fill: parent
             margins: Theme.paddingMedium
-            bottomMargin: Theme.itemSizeNormal
+            bottomMargin: Theme.paddingMedium * 7
         }
-        spacing: Theme.paddingExtraSmall
+        spacing: Theme.paddingSmall
 
         // Subheader (Date for VOTD, Mode title for Bookmarks/Ribbons)
         Label {
@@ -215,7 +215,8 @@ CoverBackground {
         // Main Content Area
         Item {
             width: parent.width
-            height: parent.height - y
+            height: Math.max(0, parent.height - y)
+            clip: true
 
             property var activeItem: coverItems.length > 0 ? coverItems[currentListIndex] : null
 
@@ -278,7 +279,9 @@ CoverBackground {
                     width: parent.width
                     text: parent.parent.activeItem && parent.parent.activeItem.text ? parent.parent.activeItem.text : ""
                     color: Theme.primaryColor
-                    font.pixelSize: Theme.fontSizeExtraSmall - 1
+                    font.pixelSize: Theme.fontSizeLarge
+                    fontSizeMode: Text.Fit
+                    minimumPixelSize: Theme.fontSizeExtraSmall - 1
                     wrapMode: Text.Wrap
                     height: Math.max(0, Math.min(implicitHeight,
                         parent.parent.height - verseReference.height - parent.spacing))
