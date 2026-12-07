@@ -1,7 +1,7 @@
 Name:       harbour-captains-bible
 Summary:    Captain's Bible
 Version:    0.4
-Release:    7
+Release:    8
 License:    LICENSE
 URL:        http://example.org/
 Source0:    %{name}-%{version}.tar.bz2
@@ -40,6 +40,15 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Mon Dec 07 2026 Martin Book <martin@fambook.nu> 0.4-8
+- Redesigned cover layout for improved readability
+- Added adaptive font sizing based on verse length
+- Centered Bible references and verse text
+- Reserved space for cover navigation buttons
+- Fixed inconsistent Bible book identifiers in Verse of the Day
+- Fixed navigation from cover to daily Bible verses
+- Improved daily verse date calculations and leap year handling
+
 * Thu Nov 12 2026 Martin Book <martin@fambook.nu> 0.4-7
 - Re-introduced dynamic Cover Page content modes (Verse of the Day, Bookmarks, Ribbons, and Combined)
 - Added direct passage activation from Cover Page play button via Nemo.Configuration synchronization
