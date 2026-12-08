@@ -552,7 +552,7 @@ Page {
                 if (verseIdx < 0 || verseIdx >= verseRepeater.count) return
                 var item = verseRepeater.itemAt(verseIdx)
                 if (item) {
-                    var targetY = verseListColumn.y + item.y - Theme.paddingMedium
+                    var targetY = verseListColumn.y + item.y - Math.max(Theme.paddingMedium, (chapterFlickable.height - item.height) / 2)
                     var maxScroll = Math.max(0, chapterFlickable.contentHeight - chapterFlickable.height)
                     chapterFlickable.contentY = Math.min(Math.max(0, targetY), maxScroll)
                 }
