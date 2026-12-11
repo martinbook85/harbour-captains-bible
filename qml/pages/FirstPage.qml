@@ -843,6 +843,26 @@ Page {
                                     font.pixelSize: Theme.fontSizeMedium
                                     color: verseDelegate.bookmarked ? Theme.highlightColor : Theme.primaryColor
 
+                                    TextMetrics {
+                                        id: verseNumberMetrics
+                                        font.pixelSize: verseLabel.font.pixelSize
+                                        font.family: verseLabel.font.family
+                                        font.bold: true
+                                        text: "\u00a0" + verseDelegate.vData.verse + "\u00a0"
+                                    }
+
+                                    Rectangle {
+                                        visible: verseDelegate.hasNote
+                                        x: 0
+                                        y: 0
+                                        width: verseNumberMetrics.advanceWidth
+                                        height: verseNumberMetrics.height
+                                        color: "transparent"
+                                        border.color: Theme.highlightColor
+                                        border.width: 1
+                                        radius: 0
+                                    }
+
                                     text: {
                                         if (!verseDelegate.vData || typeof verseDelegate.vData.verse === "undefined") return ""
 
@@ -851,16 +871,9 @@ Page {
                                                       ? (verseDelegate.vData.textWithMarkers || verseDelegate.vData.text || "")
                                                       : (verseDelegate.vData.text || "")
 
-                                        if (verseDelegate.hasNote || rawText.indexOf("<f>") !== -1 || rawText.indexOf("<a") !== -1 || rawText.indexOf("ⓐ") !== -1) {
-                                            console.log("[DEBUG CrossRef] Verse " + vNum + " RAW TEXT:", rawText)
-                                            if (verseDelegate.vData.footnote) {
-                                                console.log("[DEBUG CrossRef] Verse " + vNum + " FOOTNOTE/REF DATA:", verseDelegate.vData.footnote)
-                                            }
-                                        }
-
                                         var vNumFormatted = verseDelegate.hasNote
-                                                            ? "<u><b>" + vNum + "</b></u>"
-                                                            : "<b>" + vNum + "</b>"
+                                            ? "<b>&nbsp;" + vNum + "&nbsp;</b>"
+                                            : "<b>" + vNum + "</b>"
 
                                         var formattedText = page.formatStrongLinks(rawText)
 

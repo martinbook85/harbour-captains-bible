@@ -409,6 +409,7 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
     QString commPath = m_modulesPath + "/" + moduleName + ".commentaries.SQLite3";
     QSqlDatabase commDb;
     bool hasFootnoteDb = false;
+    bool hasMarkerColumn = false;
 
     if (QFile::exists(commPath)) {
         QString connName = "Footnotes_" + moduleName;
@@ -419,6 +420,17 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
             commDb.setDatabaseName(commPath);
         }
         hasFootnoteDb = commDb.open();
+        if (hasFootnoteDb) {
+            QSqlQuery schemaQuery(commDb);
+            if (schemaQuery.exec("PRAGMA table_info(commentaries)")) {
+                while (schemaQuery.next()) {
+                    if (schemaQuery.value(1).toString() == "marker") {
+                        hasMarkerColumn = true;
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     // Regex to detect explicit markers at the start of a string:
@@ -429,9 +441,6 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
         int verse = q.value(0).toInt();
         QString rawText = q.value(1).toString();
 
-        qDebug() << "[FOOTNOTE DEBUG] Verse:" << verse
-                 << "Raw text:" << rawText;
-
         if (rawText.trimmed().isEmpty()) continue;
 
         QStringList formattedFootnotes;
@@ -439,36 +448,32 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
         QString textWithMarkers = rawText.trimmed();
 
         // 1. Process <f>...</f> and <n>...</n> tags
-        QRegExp fTagRegex("<(f|n)>(.*?)</\\1>");
+        QRegExp fTagRegex("<(f|n)>(.*)</\\1>");
+        fTagRegex.setMinimal(true);
+
         int pos = 0;
-        int autoIndex = 1;
 
         while ((pos = fTagRegex.indexIn(rawText, pos)) != -1) {
-            QString innerText = fTagRegex.cap(2).trimmed();
+            QString cleanInner = fTagRegex.cap(2).trimmed();
 
-            // Strip internal HTML/XML formatting from the note body
-            QString cleanInner = innerText;
-            cleanInner.remove(QRegExp("<[^>]*>")).trimmed();
+            cleanInner.remove(QRegExp("<[^>]*>"));
+            cleanInner = cleanInner.trimmed();
 
             if (!cleanInner.isEmpty()) {
-                QString markerSymbol;
-                QString noteBody;
-
                 if (markerExtractor.indexIn(cleanInner) != -1) {
-                    // Marker symbol explicitly captured in Group 1
-                    markerSymbol = markerExtractor.cap(1).trimmed();
-                    // Remaining text captured in Group 2
-                    noteBody = markerExtractor.cap(2).trimmed();
-                } else {
-                    // Fallback marker if no symbol was prefixed inside the tag
-                    markerSymbol = QString("[%1]").arg(autoIndex++);
-                    noteBody = cleanInner;
-                }
+                    QString markerSymbol = markerExtractor.cap(1).trimmed();
+                    QString noteBody = markerExtractor.cap(2).trimmed();
 
-                if (!noteBody.isEmpty()) {
-                    formattedFootnotes.append(QString("<b>%1</b> %2").arg(markerSymbol, noteBody));
+                    // Preserve existing markers with note content
+                    if (!noteBody.isEmpty()) {
+                        formattedFootnotes.append(
+                            QString("<b>%1</b> %2")
+                                .arg(markerSymbol.toHtmlEscaped(),
+                                     noteBody.toHtmlEscaped()));
+                    }
                 } else {
-                    formattedFootnotes.append(QString("<b>%1</b>").arg(markerSymbol));
+                    // Display embedded notes without invented markers
+                    formattedFootnotes.append(cleanInner.toHtmlEscaped());
                 }
             }
 
@@ -490,20 +495,12 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
 
         // 3. Process external commentaries DB notes if present
         if (hasFootnoteDb) {
-
-            if (verse == 16) {
-                QSqlQuery schemaQuery(commDb);
-                if (schemaQuery.exec("PRAGMA table_info(commentaries)")) {
-                    while (schemaQuery.next()) {
-                        qDebug() << "[FOOTNOTE SCHEMA]"
-                                 << schemaQuery.value(1).toString()
-                                 << schemaQuery.value(2).toString();
-                    }
-                }
-            }
-
             QSqlQuery fq(commDb);
-            fq.prepare("SELECT text, marker FROM commentaries WHERE book_number = :book AND chapter_number_from = :chapter AND verse_number_from = :verse");
+            if (hasMarkerColumn) {
+                fq.prepare("SELECT text, marker FROM commentaries WHERE book_number = :book AND chapter_number_from = :chapter AND verse_number_from = :verse");
+            } else {
+                fq.prepare("SELECT text, NULL AS marker FROM commentaries WHERE book_number = :book AND chapter_number_from = :chapter AND verse_number_from = :verse");
+            }
             fq.bindValue(":book", bookNum);
             fq.bindValue(":chapter", chapter);
             fq.bindValue(":verse", verse);
@@ -512,21 +509,17 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
                     QString sqlNote = fq.value(0).toString().trimmed();
                     QString sqlMarker = fq.value(1).toString().trimmed();
 
-                    qDebug() << "[FOOTNOTE DEBUG] Verse:" << verse
-                             << "Marker:" << sqlMarker
-                             << "Raw SQL note:" << sqlNote;
-
                     sqlNote.remove(QRegExp("<[^>]*>"));
                     sqlNote = sqlNote.trimmed();
 
-                    if (sqlMarker.isEmpty()) {
-                        sqlMarker = "*";
-                    }
-
                     if (!sqlNote.isEmpty()) {
-                        formattedFootnotes.append(
-                            QString("<b>%1</b> %2")
-                                .arg(sqlMarker.toHtmlEscaped(), sqlNote));
+                        if (sqlMarker.isEmpty()) {
+                            formattedFootnotes.append(sqlNote);
+                        } else {
+                            formattedFootnotes.append(
+                                QString("<b>%1</b> %2")
+                                    .arg(sqlMarker.toHtmlEscaped(), sqlNote));
+                        }
                     }
                 }
             }
