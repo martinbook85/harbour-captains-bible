@@ -490,21 +490,43 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
 
         // 3. Process external commentaries DB notes if present
         if (hasFootnoteDb) {
+
+            if (verse == 16) {
+                QSqlQuery schemaQuery(commDb);
+                if (schemaQuery.exec("PRAGMA table_info(commentaries)")) {
+                    while (schemaQuery.next()) {
+                        qDebug() << "[FOOTNOTE SCHEMA]"
+                                 << schemaQuery.value(1).toString()
+                                 << schemaQuery.value(2).toString();
+                    }
+                }
+            }
+
             QSqlQuery fq(commDb);
-            fq.prepare("SELECT text FROM commentaries WHERE book_number = :book AND chapter_number_from = :chapter AND verse_number_from = :verse");
+            fq.prepare("SELECT text, marker FROM commentaries WHERE book_number = :book AND chapter_number_from = :chapter AND verse_number_from = :verse");
             fq.bindValue(":book", bookNum);
             fq.bindValue(":chapter", chapter);
             fq.bindValue(":verse", verse);
             if (fq.exec()) {
                 while (fq.next()) {
                     QString sqlNote = fq.value(0).toString().trimmed();
+                    QString sqlMarker = fq.value(1).toString().trimmed();
 
                     qDebug() << "[FOOTNOTE DEBUG] Verse:" << verse
+                             << "Marker:" << sqlMarker
                              << "Raw SQL note:" << sqlNote;
 
-                    sqlNote.remove(QRegExp("<[^>]*>")).trimmed();
+                    sqlNote.remove(QRegExp("<[^>]*>"));
+                    sqlNote = sqlNote.trimmed();
+
+                    if (sqlMarker.isEmpty()) {
+                        sqlMarker = "*";
+                    }
+
                     if (!sqlNote.isEmpty()) {
-                        formattedFootnotes.append(QString("<b>*</b> %1").arg(sqlNote));
+                        formattedFootnotes.append(
+                            QString("<b>%1</b> %2")
+                                .arg(sqlMarker.toHtmlEscaped(), sqlNote));
                     }
                 }
             }
