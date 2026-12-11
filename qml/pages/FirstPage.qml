@@ -847,7 +847,9 @@ Page {
                                         if (!verseDelegate.vData || typeof verseDelegate.vData.verse === "undefined") return ""
 
                                         var vNum = verseDelegate.vData.verse
-                                        var rawText = verseDelegate.vData.text || ""
+                                        var rawText = verseDelegate.expanded
+                                                      ? (verseDelegate.vData.textWithMarkers || verseDelegate.vData.text || "")
+                                                      : (verseDelegate.vData.text || "")
 
                                         if (verseDelegate.hasNote || rawText.indexOf("<f>") !== -1 || rawText.indexOf("<a") !== -1 || rawText.indexOf("ⓐ") !== -1) {
                                             console.log("[DEBUG CrossRef] Verse " + vNum + " RAW TEXT:", rawText)

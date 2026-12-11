@@ -429,10 +429,14 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
         int verse = q.value(0).toInt();
         QString rawText = q.value(1).toString();
 
+        qDebug() << "[FOOTNOTE DEBUG] Verse:" << verse
+                 << "Raw text:" << rawText;
+
         if (rawText.trimmed().isEmpty()) continue;
 
         QStringList formattedFootnotes;
         QString displayText = rawText.trimmed();
+        QString textWithMarkers = rawText.trimmed();
 
         // 1. Process <f>...</f> and <n>...</n> tags
         QRegExp fTagRegex("<(f|n)>(.*?)</\\1>");
@@ -494,6 +498,10 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
             if (fq.exec()) {
                 while (fq.next()) {
                     QString sqlNote = fq.value(0).toString().trimmed();
+
+                    qDebug() << "[FOOTNOTE DEBUG] Verse:" << verse
+                             << "Raw SQL note:" << sqlNote;
+
                     sqlNote.remove(QRegExp("<[^>]*>")).trimmed();
                     if (!sqlNote.isEmpty()) {
                         formattedFootnotes.append(QString("<b>*</b> %1").arg(sqlNote));
@@ -511,8 +519,19 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
         }
 
         // Clean out note/cross-reference content tags from main text
-        displayText.replace(QRegExp("<(f|n|r|p)>.*?</\\1>"), " ");
-        displayText.replace(QRegExp("</?(f|n|r|p)>"), " ");
+        QRegExp noteContentRegex("<(f|n|r|p)>.*</\\1>");
+        noteContentRegex.setMinimal(true);
+
+        displayText.remove(noteContentRegex);
+        displayText.remove(QRegExp("</?(f|n|r|p)>"));
+
+        // Preserve standalone footnote markers in expanded verse text
+        QRegExp standaloneMarkerRegex("<f>\\s*([\u24B6-\u24E9\u2460-\u2473]|\\[\\d+\\])\\s*</f>");
+        textWithMarkers.replace(standaloneMarkerRegex, "<b>\\1</b>");
+
+        // Remove remaining note content from expanded verse text
+        textWithMarkers.remove(noteContentRegex);
+        textWithMarkers.remove(QRegExp("</?(f|n|r|p)>"));
 
         // Clean out morph/grammar tags if present (<m>...</m>)
         displayText.remove(QRegExp("<m>[^<]*</m>"));
@@ -525,12 +544,25 @@ QVariantList BibleManager::getChapterVerses(const QString &moduleName, const QSt
         displayText.replace("<t>", "<span style='margin-left: 15px;'>").replace("</t>", "</span>");
         displayText.replace("&nbsp;", " ");
 
+        // Apply the same formatting to expanded verse text
+        while (textWithMarkers.startsWith("<pb/>")) {
+            textWithMarkers.remove(0, 5);
+            textWithMarkers = textWithMarkers.trimmed();
+        }
+
+        textWithMarkers.remove(QRegExp("<m>[^<]*</m>"));
+        textWithMarkers.replace("<J>", "<font color='#d62828'>").replace("</J>", "</font>");
+        textWithMarkers.replace("<pb/>", "<br/><br/>");
+        textWithMarkers.replace("<t>", "<span style='margin-left: 15px;'>").replace("</t>", "</span>");
+        textWithMarkers.replace("&nbsp;", " ");
+
         QString combinedFootnote = formattedFootnotes.join("<br/>");
         bool hasFootnote = !combinedFootnote.trimmed().isEmpty();
 
         QVariantMap verseMap;
         verseMap["verse"] = verse;
         verseMap["text"] = displayText.trimmed();
+        verseMap["textWithMarkers"] = textWithMarkers.trimmed();
         verseMap["footnote"] = combinedFootnote.trimmed();
         verseMap["hasFootnote"] = hasFootnote;
         verseMap["hasParallel"] = (rawText.contains("<r>") || rawText.contains("<p>"));
