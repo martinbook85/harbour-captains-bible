@@ -1,7 +1,7 @@
 Name:       harbour-captains-bible
 Summary:    Captain's Bible
-Version:    0.4
-Release:    9
+Version:    0.5
+Release:    1
 License:    LICENSE
 URL:        http://example.org/
 Source0:    %{name}-%{version}.tar.bz2
@@ -40,6 +40,14 @@ desktop-file-install --delete-original \
 %{_datadir}/icons/hicolor/*/apps/%{name}.png
 
 %changelog
+* Fri Dec 11 2026 Martin Book <martin@fambook.nu> 0.5-1
+- Redesigned footnote display for a cleaner reading experience.
+- Hide footnote markers until a verse is tapped.
+- Indicate verses containing footnotes with a subtle, theme-aware frame.
+- Preserve original footnote markers in Bible text and footnotes.
+- Improve handling of embedded footnotes.
+- Add compatibility with commentary databases without a marker column.
+
 * Tue Dec 08 2026 Martin Book <martin@fambook.nu> 0.4-9
 - Centered selected Bible verses within the reading viewport
 - Improved verse visibility on devices with in-display cameras
